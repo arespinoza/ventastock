@@ -20,9 +20,17 @@
                     aria-label="Buscar" (click)="filtrarProductos()">
                     <i class="bi bi-search"></i>
                 </button>
-                <button type="button" class="btn btn-outline-secondary" title="Limpiar"
-                    aria-label="Limpiar" (click)="limpiarFiltro()">
-                    <i class="bi bi-x-circle"></i>
+                <button type="button" class="btn btn-outline-secondary"
+                    title="Limpiar filtros y mostrar todos los productos"
+                    aria-label="Limpiar filtros y mostrar todos los productos"
+                    (click)="limpiarFiltrosYMostrarTodos()">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+                <button type="button" class="btn btn-outline-secondary"
+                    title="Filtrar productos sin stock"
+                    aria-label="Filtrar productos sin stock"
+                    (click)="mostrarProductosSinStock()">
+                    <i class="bi bi-box-seam"></i>
                 </button>
                 <button class="btn btn-primary" (click)="navigateTo('producto-form/0')">
                     <i class="bi bi-plus-circle"></i> Nuevo
@@ -83,6 +91,12 @@
                         <button class="btn btn-danger btn-sm" title="Eliminar"
                             (click)="deleteProducto(producto)">
                             <i class="bi bi-trash"></i>
+                        </button>
+                        <button *ngIf="producto.foto" type="button" class="btn btn-outline-danger btn-sm"
+                            title="Eliminar foto" [attr.aria-label]="'Eliminar foto de ' + producto.nombre"
+                            [disabled]="eliminandoFotoIds.has(producto.id)"
+                            (click)="eliminarFotoProducto(producto)">
+                            <i class="bi bi-image"></i>
                         </button>
                         <button class="btn btn-success btn-sm" title="Compartir por WhatsApp"
                             aria-label="Compartir producto por WhatsApp"

@@ -98,25 +98,27 @@ export class SupabaseStorageService {
     }
   }
 
-  async deleteProductImage(publicUrl: string): Promise<void> {
+  async deleteProductImage(publicUrl: string): Promise<boolean> {
     if (!publicUrl) {
-      return;
+      return false;
     }
 
     const marker = `/storage/v1/object/public/${PRODUCT_IMAGES_BUCKET}/`;
     const markerIndex = publicUrl.indexOf(marker);
     if (markerIndex === -1) {
-      return;
+      return false;
     }
 
     const filePath = decodeURIComponent(publicUrl.slice(markerIndex + marker.length));
     if (!filePath) {
-      return;
+      return false;
     }
 
     const { error } = await this.supabase.storage.from(PRODUCT_IMAGES_BUCKET).remove([filePath]);
     if (error) {
       throw error;
     }
+
+    return true;
   }
 }

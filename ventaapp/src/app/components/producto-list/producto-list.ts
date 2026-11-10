@@ -3,6 +3,9 @@ import { ProductoApi } from '../../services/producto-api';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { SupabaseStorageService } from '../../services/supabase-storage';
+import { ToastService } from '../../services/toast';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-producto-list',
@@ -13,12 +16,16 @@ import { Router } from '@angular/router';
 export class ProductoList {
   productos: Array<any> = [];
   nombreFiltro = '';
+  soloSinStock = false;
   fotoAmpliada: string | null = null;
+  eliminandoFotoIds = new Set<number>();
   private solicitudProductos = 0;
 
   constructor(private productoApi: ProductoApi,
               private router: Router,
-              private cd: ChangeDetectorRef) { }
+              private cd: ChangeDetectorRef,
+              private supabaseStorage: SupabaseStorageService,
+              private toast: ToastService) { }
 
   getProductos(nombre = this.nombreFiltro) {
     const solicitudActual = ++this.solicitudProductos;
@@ -28,7 +35,12 @@ export class ProductoList {
         return;
       }
 
-      this.productos = data;
+      this.productos = this.soloSinStock
+        ? data.filter((producto: any) =>
+          producto.stock !== null
+          && producto.stock !== undefined
+          && Number(producto.stock) === 0)
+        : data;
       this.cd.detectChanges();
     });
   }
@@ -37,8 +49,14 @@ export class ProductoList {
     this.getProductos();
   }
 
-  limpiarFiltro() {
+  limpiarFiltrosYMostrarTodos() {
     this.nombreFiltro = '';
+    this.soloSinStock = false;
+    this.getProductos();
+  }
+
+  mostrarProductosSinStock() {
+    this.soloSinStock = true;
     this.getProductos();
   }
 
@@ -82,6 +100,45 @@ export class ProductoList {
         this.getProductos();
         this.cd.detectChanges();
       });
+    }
+  }
+
+  async eliminarFotoProducto(producto: any) {
+    if (!producto.foto || this.eliminandoFotoIds.has(producto.id)) {
+      return;
+    }
+
+    if (!confirm(`¿Estás seguro de eliminar la foto de "${producto.nombre}"?`)) {
+      return;
+    }
+
+    this.eliminandoFotoIds.add(producto.id);
+    try {
+      const imagenEliminada = await this.supabaseStorage.deleteProductImage(producto.foto);
+      if (!imagenEliminada) {
+        throw new Error('No se pudo eliminar la foto del almacenamiento de Supabase.');
+      }
+
+      const respuesta = await firstValueFrom(this.productoApi.updateProducto({
+        ...producto,
+        foto: '',
+        categoriaIds: producto.categorias?.map((categoria: { id: number }) => categoria.id) ?? []
+      }));
+      if (respuesta.status !== '1') {
+        throw new Error(respuesta.msg || 'No se pudo actualizar el producto.');
+      }
+
+      if (this.fotoAmpliada === producto.foto) {
+        this.cerrarFoto();
+      }
+      producto.foto = '';
+      this.toast.show('Foto eliminada exitosamente', 'success');
+    } catch (error) {
+      console.error('Error al eliminar la foto del producto:', error);
+      this.toast.show('No se pudo eliminar la foto del producto', 'error');
+    } finally {
+      this.eliminandoFotoIds.delete(producto.id);
+      this.cd.detectChanges();
     }
   }
 
