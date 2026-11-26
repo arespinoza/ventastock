@@ -1,10 +1,8 @@
 <div class="catalogo-page py-4 py-md-5">
     <div class="container">
         <header class="catalogo-header mb-4 mb-md-5">
-            <p class="text-uppercase text-secondary fw-semibold small mb-2">Catálogo</p>
-            <p class="text-secondary mb-0">Elegí lo que necesitás y consultá su disponibilidad.</p>
+            <p class="text-uppercase text-secondary fw-semibold small mb-2">CATÁLOGO</p>
         </header>
-
         <div class="row g-2 mb-4">
             <div class="col-12 catalog-filter-categories" *ngIf="categorias.length">
                 <span class="text-secondary small"></span>
@@ -24,29 +22,31 @@
                     {{categoria.nombre}}
                 </button>
             </div>
-            <div class="col-8 catalog-filter-inputs">
+            <div class="col-6 catalog-filter-inputs">
                 <label for="nombreFiltroCatalogo" class="visually-hidden">Buscar por nombre</label>
                 <input id="nombreFiltroCatalogo" type="search" class="form-control bg-info bg-opacity-10 text-dark"
                     [(ngModel)]="nombreFiltro" placeholder="Buscar por nombre"
                     (keyup.enter)="buscarProductos()" aria-label="Buscar producto por nombre">
-                <div class="row g-2 mt-1">
+            </div>
+            <div class="col-6 catalog-filter-inputs">
+                <div class="row g-2">
                     <div class="col-6">
                         <label for="precioMinimoCatalogo" class="visually-hidden">Precio mínimo</label>
                         <input id="precioMinimoCatalogo" type="number" min="0" step="any"
-                            class="form-control bg-info bg-opacity-10 text-dark"
-                            [(ngModel)]="precioMinimoFiltro" placeholder="Precio mínimo"
+                            class="form-control bg-warning bg-opacity-10 text-dark"
+                            [(ngModel)]="precioMinimoFiltro" placeholder="$$ Mínimo"
                             (keyup.enter)="buscarProductos()" aria-label="Filtrar por precio mínimo">
                     </div>
                     <div class="col-6">
                         <label for="precioMaximoCatalogo" class="visually-hidden">Precio máximo</label>
                         <input id="precioMaximoCatalogo" type="number" min="0" step="any"
-                            class="form-control bg-info bg-opacity-10 text-dark"
-                            [(ngModel)]="precioMaximoFiltro" placeholder="Precio máximo"
+                            class="form-control bg-warning bg-opacity-10 text-dark"
+                            [(ngModel)]="precioMaximoFiltro" placeholder="$$ Máximo"
                             (keyup.enter)="buscarProductos()" aria-label="Filtrar por precio máximo">
                     </div>
                 </div>
             </div>
-            <div class="col-4 d-flex align-items-end gap-2">
+            <div class="col-12 d-flex justify-content-end gap-2">
                 <button type="button" class="btn btn-secondary flex-grow-1" title="Buscar"
                     aria-label="Buscar" (click)="buscarProductos()">
                     <i class="bi bi-search"></i>
