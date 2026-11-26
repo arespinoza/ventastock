@@ -15,6 +15,8 @@ export class ProductoClienteList {
   categorias: Array<any> = [];
   nombreFiltro = '';
   categoriaFiltro = 'libreria';
+  precioMinimoFiltro: number | null = null;
+  precioMaximoFiltro: number | null = null;
   cargando = true;
   error = false;
   fotoAmpliada: string | null = null;
@@ -47,7 +49,12 @@ export class ProductoClienteList {
           return;
         }
 
-        this.productos = data.filter((producto: any) => Number(producto.stock) >= 1);
+        this.productos = data.filter((producto: any) => {
+          const precio = Number(producto.precioventa);
+          return Number(producto.stock) >= 1
+            && (this.precioMinimoFiltro === null || precio >= this.precioMinimoFiltro)
+            && (this.precioMaximoFiltro === null || precio <= this.precioMaximoFiltro);
+        });
         this.cargando = false;
         this.cd.detectChanges();
       },
@@ -66,6 +73,8 @@ export class ProductoClienteList {
   limpiarFiltro() {
     this.nombreFiltro = '';
     this.categoriaFiltro = '';
+    this.precioMinimoFiltro = null;
+    this.precioMaximoFiltro = null;
     this.buscarProductos();
   }
 
