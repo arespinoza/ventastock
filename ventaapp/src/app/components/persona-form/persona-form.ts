@@ -23,6 +23,12 @@ export class PersonaForm {
 
   detallesMovimientos: Array<DetalleMovimiento> = [];
   abonos: Array<Abono> = [];
+  mostrarDialogoExportacion = false;
+  fechaExportacion = '';
+  fechaExportacionDate = '';
+  estadoPagoExportacion: 'todas' | 'pendiente' | 'pagado' = 'pendiente';
+  seccionExportacion: 'ventas' | 'abonos' | 'ambas' = 'ventas';
+  errorExportacion = '';
 
 
     constructor(private router: Router,
@@ -237,25 +243,47 @@ export class PersonaForm {
     }
   }
 
-  async exportarPdf() {
-    const fechaIngresada = window.prompt('Ingrese la fecha desde la que desea mostrar ventas y pagos (DD-MM-AAAA):');
-    if (fechaIngresada === null) {
+  exportarPdf() {
+    this.fechaExportacion = '';
+    this.fechaExportacionDate = '';
+    this.estadoPagoExportacion = 'pendiente';
+    this.seccionExportacion = 'ventas';
+    this.errorExportacion = '';
+    this.mostrarDialogoExportacion = true;
+  }
+
+  actualizarFechaExportacionDesdeSelector(fechaISO: string) {
+    const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fechaISO);
+    if (!partes) {
+      this.fechaExportacion = '';
       return;
     }
 
-    const fechaTexto = fechaIngresada.trim();
+    const [, anio, mes, dia] = partes;
+    const fechaTexto = `${dia}-${mes}-${anio}`;
+    this.fechaExportacion = this.convertirFechaDesde(fechaTexto)
+      ? fechaTexto
+      : '';
+  }
+
+  async confirmarExportacionPdf() {
+    const fechaTexto = this.fechaExportacion.trim();
     const fechaDesde = fechaTexto ? this.convertirFechaDesde(fechaTexto) : null;
     if (fechaTexto && !fechaDesde) {
-      window.alert('Ingrese una fecha válida con el formato DD-MM-AAAA.');
+      this.errorExportacion = 'Ingrese una fecha válida con el formato DD-MM-AAAA.';
       return;
     }
 
     const ventas = fechaDesde
       ? this.detallesMovimientos.filter(detalle => this.esFechaDesde(detalle.fecha, fechaDesde))
       : this.detallesMovimientos;
+    const ventasFiltradas = this.estadoPagoExportacion === 'todas'
+      ? ventas
+      : ventas.filter(detalle => detalle.estadopago === this.estadoPagoExportacion);
     const abonos = fechaDesde
       ? this.abonos.filter(abono => this.esFechaDesde(abono.fecha, fechaDesde))
       : this.abonos;
+    this.mostrarDialogoExportacion = false;
 
     const { jsPDF } = await import('jspdf');
     const documento = new jsPDF();
@@ -287,46 +315,54 @@ export class PersonaForm {
     ].join(' | '), 8);
     documento.setFont('helvetica', 'normal');
 
-    documento.setFontSize(12);
-    agregarTexto(fechaDesde ? `VENTAS DESDE ${fechaTexto}` : 'VENTAS', 5);
-    documento.setFontSize(10);
-    if (ventas.length) {
-      ventas.forEach(detalle => {
-        agregarTexto([
-          `ID: ${detalle.id} . `,
-          `${detalle.estadopago || '-'}`,
-          `${detalle.cantidad} ${detalle.producto?.nombre || '-'}`,
-          `Venta: ${this.formatearImportePdf(detalle.precioventa)}`,
-          `${this.formatearFecha(detalle.fecha)}`
-        ].join(' | '), 4);
-      });
-    } else {
-      agregarTexto('Sin ventas registradas.', 8);
+    if (this.seccionExportacion !== 'abonos') {
+      documento.setFontSize(12);
+      const tituloVentas = fechaDesde ? `VENTAS DESDE ${fechaTexto}` : 'VENTAS';
+      const tituloEstado = this.estadoPagoExportacion === 'todas'
+        ? ''
+        : ` (${this.estadoPagoExportacion.toUpperCase()})`;
+      agregarTexto(`${tituloVentas}${tituloEstado}`, 5);
+      documento.setFontSize(10);
+      if (ventasFiltradas.length) {
+        ventasFiltradas.forEach(detalle => {
+          agregarTexto([
+            `ID: ${detalle.id} . `,
+            `${detalle.estadopago || '-'}`,
+            `${detalle.cantidad} ${detalle.producto?.nombre || '-'}`,
+            `Venta: ${this.formatearImportePdf(detalle.precioventa)}`,
+            `${this.formatearFecha(detalle.fecha)}`
+          ].join(' | '), 4);
+        });
+      } else {
+        agregarTexto('Sin ventas registradas.', 8);
+      }
     }
 
-    documento.setFontSize(12);
-    agregarTexto(fechaDesde ? `ABONOS DESDE ${fechaTexto}` : 'ABONOS', 5);
-    documento.setFontSize(10);
-    if (abonos.length) {
-      abonos.forEach(abono => {
-        agregarTexto([
-          `ID: ${abono.id}`,
-          `Monto: ${this.formatearImportePdf(abono.monto)}`,
-          `Fecha: ${this.formatearFecha(abono.fecha)}`,
-          `Pago: ${abono.metodopago || '-'}`
-        ].join(' | '), 2);
-
-        (abono.detallesMovimiento || []).forEach(detalle => {
+    if (this.seccionExportacion !== 'ventas') {
+      documento.setFontSize(12);
+      agregarTexto(fechaDesde ? `ABONOS DESDE ${fechaTexto}` : 'ABONOS', 5);
+      documento.setFontSize(10);
+      if (abonos.length) {
+        abonos.forEach(abono => {
           agregarTexto([
-            `  #${detalle.id || detalle.detalleMovimientoId}`,
-            this.obtenerNombreProducto(detalle),
-            this.formatearImportePdf(this.obtenerPrecioMovimiento(detalle)),
-            `Abona: ${this.formatearImportePdf(detalle.montoAplicado ?? detalle.AbonoDetalleMovimiento?.montoAplicado)}`
-          ].join(' - '), 4);
+            `ID: ${abono.id}`,
+            `Monto: ${this.formatearImportePdf(abono.monto)}`,
+            `Fecha: ${this.formatearFecha(abono.fecha)}`,
+            `Pago: ${abono.metodopago || '-'}`
+          ].join(' | '), 2);
+
+          (abono.detallesMovimiento || []).forEach(detalle => {
+            agregarTexto([
+              `  #${detalle.id || detalle.detalleMovimientoId}`,
+              this.obtenerNombreProducto(detalle),
+              this.formatearImportePdf(this.obtenerPrecioMovimiento(detalle)),
+              `Abona: ${this.formatearImportePdf(detalle.montoAplicado ?? detalle.AbonoDetalleMovimiento?.montoAplicado)}`
+            ].join(' - '), 4);
+          });
         });
-      });
-    } else {
-      agregarTexto('Sin abonos registrados.');
+      } else {
+        agregarTexto('Sin abonos registrados.');
+      }
     }
 
     documento.save(`cliente-${this.persona.id || 'nuevo'}.pdf`);

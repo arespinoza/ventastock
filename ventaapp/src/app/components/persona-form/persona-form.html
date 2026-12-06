@@ -14,9 +14,11 @@
                         <div class="col-6">
                             <h5>Gestion Persona</h5>
                         </div>
+
                         <div class="col-6 bg-warning bg-opacity-25 text-end">
                             <div class=" text-uppercase">Saldo : {{formatearImporte(totalAdeudado)}}</div>
                         </div> 
+
                     </div>
 
                 </div>
@@ -224,3 +226,76 @@
         </div>
     </div>
 </div>
+
+<div *ngIf="mostrarDialogoExportacion" class="modal fade show d-block" tabindex="-1"
+    role="dialog" aria-modal="true" aria-labelledby="exportarPdfTitulo">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="exportarPdfTitulo" class="modal-title fs-5">Exportar información del cliente</h2>
+                <button type="button" class="btn-close" aria-label="Cerrar"
+                    (click)="mostrarDialogoExportacion = false"></button>
+            </div>
+            <div class="modal-body">
+                <fieldset>
+                    <legend class="form-label">Estado de las ventas</legend>
+                    <div class="btn-group" role="group" aria-label="Filtrar ventas por estado de pago">
+                        <input type="radio" class="btn-check" name="estadoPagoExportacion"
+                            id="exportarTodas" value="todas" autocomplete="off"
+                            [(ngModel)]="estadoPagoExportacion">
+                        <label class="btn btn-outline-primary" for="exportarTodas">Todas</label>
+
+                        <input type="radio" class="btn-check" name="estadoPagoExportacion"
+                            id="exportarPendientes" value="pendiente" autocomplete="off"
+                            [(ngModel)]="estadoPagoExportacion">
+                        <label class="btn btn-outline-primary" for="exportarPendientes">Pendientes</label>
+
+                        <input type="radio" class="btn-check" name="estadoPagoExportacion"
+                            id="exportarPagadas" value="pagado" autocomplete="off"
+                            [(ngModel)]="estadoPagoExportacion">
+                        <label class="btn btn-outline-primary" for="exportarPagadas">Pagadas</label>
+                    </div>
+                </fieldset>
+
+                <fieldset class="mt-3">
+                    <legend class="form-label">Secciones a incluir</legend>
+                    <div class="btn-group" role="group" aria-label="Secciones del PDF">
+                        <input type="radio" class="btn-check" name="seccionExportacion"
+                            id="exportarSeccionAmbas" value="ambas" autocomplete="off"
+                            [(ngModel)]="seccionExportacion">
+                        <label class="btn btn-outline-primary" for="exportarSeccionAmbas">Ambas</label>
+
+                        <input type="radio" class="btn-check" name="seccionExportacion"
+                            id="exportarSeccionVentas" value="ventas" autocomplete="off"
+                            [(ngModel)]="seccionExportacion">
+                        <label class="btn btn-outline-primary" for="exportarSeccionVentas">Ventas</label>
+
+                        <input type="radio" class="btn-check" name="seccionExportacion"
+                            id="exportarSeccionAbonos" value="abonos" autocomplete="off"
+                            [(ngModel)]="seccionExportacion">
+                        <label class="btn btn-outline-primary" for="exportarSeccionAbonos">Abonos</label>
+                    </div>
+                </fieldset>
+
+                <div class="mt-3">
+                    <label for="fechaExportacionDate" class="form-label">Fecha desde (se exporta como DD-MM-AAAA)</label>
+                    <input id="fechaExportacionDate" name="fechaExportacionDate" type="date"
+                        class="form-control" [(ngModel)]="fechaExportacionDate"
+                        (ngModelChange)="actualizarFechaExportacionDesdeSelector($event)">
+                </div>
+
+                <div *ngIf="errorExportacion" class="alert alert-danger mt-3 mb-0" role="alert">
+                    {{errorExportacion}}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary"
+                    (click)="mostrarDialogoExportacion = false">Cancelar</button>
+                <button type="button" class="btn btn-primary" (click)="confirmarExportacionPdf()">
+                    <i class="bi bi-file-earmark-pdf"></i> Exportar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<div *ngIf="mostrarDialogoExportacion" class="modal-backdrop fade show"></div>
